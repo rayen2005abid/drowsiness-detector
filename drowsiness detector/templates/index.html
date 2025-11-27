@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Driver Drowsiness Detection System</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            padding: 30px;
+            max-width: 1200px;
+            width: 100%;
+        }
+        
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 2.5em;
+        }
+        
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 1.1em;
+        }
+        
+        .main-content {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+        
+        .video-section {
+            position: relative;
+        }
+        
+        #video-feed {
+            width: 100%;
+            border-radius: 15px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+            background: #000;
+        }
+        
+        .status-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+        
+        .status-card {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 15px;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.1);
+            transition: all 0.3s ease;
+        }
+        
+        .status-card.alert {
+            background: #fff3cd;
+            border-left: 5px solid #ffc107;
+        }
+        
+        .status-card.danger {
+            background: #f8d7da;
+            border-left: 5px solid #dc3545;
+            animation: pulse 1s infinite;
+        }
+        
+        .status-card.safe {
+            background: #d4edda;
+            border-left: 5px solid #28a745;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.02); }
+        }
+        
+        .status-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+        
+        .status-icon {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+        }
+        
+        .status-icon.awake { background: #28a745; color: white; }
+        .status-icon.warning { background: #ffc107; color: white; }
+        .status-icon.drowsy { background: #dc3545; color: white; }
+        
+        .status-title {
+            font-size: 1.3em;
+            font-weight: bold;
+            color: #333;
+        }
+        
+        .status-value {
+            font-size: 2em;
+            font-weight: bold;
+            color: #667eea;
+            text-align: center;
+            margin: 10px 0;
+        }
+        
+        .stat-label {
+            font-size: 0.9em;
+            color: #666;
+            text-align: center;
+        }
+        
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+        }
+        
+        .stat-box {
+            background: white;
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+        
+        .stat-number {
+            font-size: 1.8em;
+            font-weight: bold;
+            color: #667eea;
+        }
+        
+        .stat-label-small {
+            font-size: 0.85em;
+            color: #666;
+            margin-top: 5px;
+        }
+        
+        .alert-sound {
+            display: none;
+        }
+        
+        @media (max-width: 968px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+            
+            h1 {
+                font-size: 2em;
+            }
+        }
+        
+        .footer {
+            text-align: center;
+            color: #666;
+            margin-top: 20px;
+            padding-top: 20px;
+            border-top: 2px solid #eee;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🚗 Driver Drowsiness Detection</h1>
+        <p class="subtitle">Real-time monitoring system to keep you safe on the road</p>
+        
+        <div class="main-content">
+            <div class="video-section">
+                <img id="video-feed" src="{{ url_for('video_feed') }}" alt="Video Feed">
+            </div>
+            
+            <div class="status-panel">
+                <div class="status-card" id="status-card">
+                    <div class="status-header">
+                        <div class="status-icon awake" id="status-icon">✓</div>
+                        <div class="status-title" id="status-title">System Active</div>
+                    </div>
+                    <div class="status-value" id="status-text">AWAKE</div>
+                    <div class="stat-label" id="status-message">Driver is alert</div>
+                </div>
+                
+                <div class="status-card">
+                    <h3 style="margin-bottom: 15px; color: #333;">Statistics</h3>
+                    <div class="stats-grid">
+                        <div class="stat-box">
+                            <div class="stat-number" id="blink-count">0</div>
+                            <div class="stat-label-small">Total Blinks</div>
+                        </div>
+                        <div class="stat-box">
+                            <div class="stat-number" id="ear-ratio">0</div>
+                            <div class="stat-label-small">Eye Ratio</div>
+                        </div>
+                        <div class="stat-box">
+                            <div class="stat-number" id="closed-duration">0.0s</div>
+                            <div class="stat-label-small">Eyes Closed</div>
+                        </div>
+                        <div class="stat-box">
+                            <div class="stat-number" id="face-status">✓</div>
+                            <div class="stat-label-small">Face Detected</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="footer">
+            <p>💡 Keep your eyes on the road. This system alerts you when drowsiness is detected.</p>
+        </div>
+    </div>
+    
+    <!-- Audio for browser-side alerts -->
+    <audio id="alert-sound" class="alert-sound" loop>
+        <source src="data:audio/wav;base64,UklGRnoGAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQoGAACBhYqFbF1fdJivrJBhNjVgodDbq2EcBj+a2/LDciUFLIHO8tiJNwgZaLvt559NEAxQp+PwtmMcBjiR1/LMeSwFJHfH8N2QQAoUXrTp66hVFApGn+DyvmwhBTGH0fPTgjMGHm7A7+OZQA0RVKzn77BdGAc+ltryxnMpBSh+zPLaizsIGGS67OihUQ0MUKXi8LVjHAU5kdXzzn0tBSh+zPPaizsIG2e+7OOYPw0QUavj8LFfGgg+ltryxnMpBSh+zPPaizsIG2e+7OOYPw0RU6zm8LFfGgg+ltryxnMpBSh+zPPaizsIG2e+7OOYPw0RU6zm8LFfGgg+ltryxnMpBSh+zPPaizsIG2e+7OOYPw0RU6zm8LFfGgg+ltryxnMpBSh+zPPaizsIG2e+7OOYPw0RU6zm8LFfGgg+ltryxnMpBSh+zPPaizsIG2e+7OOYPw0RU6zm8LFfGgg+ltryxnMpBSh+zPPaizsIG2e+7OOYPw0RU6zm8LFfGgg+ltryxnMpBSh+zPPaizsIG2e+7OOYPw0RU6zm8LFfGg==" type="audio/wav">
+    </audio>
+    
+    <script>
+        let lastStatus = 'awake';
+        let alertSound = document.getElementById('alert-sound');
+        
+        // Fetch status every 500ms
+        setInterval(async () => {
+            try {
+                const response = await fetch('/status');
+                const data = await response.json();
+                
+                updateUI(data);
+                
+                // Handle audio alerts
+                if (data.status === 'drowsy' && lastStatus !== 'drowsy') {
+                    playAlert();
+                } else if (data.status !== 'drowsy') {
+                    stopAlert();
+                }
+                
+                lastStatus = data.status;
+            } catch (error) {
+                console.error('Error fetching status:', error);
+            }
+        }, 500);
+        
+        function updateUI(data) {
+            const statusCard = document.getElementById('status-card');
+            const statusIcon = document.getElementById('status-icon');
+            const statusTitle = document.getElementById('status-title');
+            const statusText = document.getElementById('status-text');
+            const statusMessage = document.getElementById('status-message');
+            
+            // Remove all status classes
+            statusCard.classList.remove('safe', 'alert', 'danger');
+            statusIcon.classList.remove('awake', 'warning', 'drowsy');
+            
+            // Update based on status
+            if (data.status === 'awake') {
+                statusCard.classList.add('safe');
+                statusIcon.classList.add('awake');
+                statusIcon.textContent = '✓';
+                statusTitle.textContent = 'Status: AWAKE';
+                statusText.textContent = 'ALERT';
+                statusMessage.textContent = 'Driver is fully alert';
+            } else if (data.status === 'warning') {
+                statusCard.classList.add('alert');
+                statusIcon.classList.add('warning');
+                statusIcon.textContent = '⚠';
+                statusTitle.textContent = 'Status: WARNING';
+                statusText.textContent = 'CAUTION';
+                statusMessage.textContent = 'Eyes closing... stay alert!';
+            } else if (data.status === 'drowsy') {
+                statusCard.classList.add('danger');
+                statusIcon.classList.add('drowsy');
+                statusIcon.textContent = '⚠';
+                statusTitle.textContent = 'Status: DROWSY';
+                statusText.textContent = 'DANGER!';
+                statusMessage.textContent = 'WAKE UP! Pull over safely!';
+            } else {
+                statusTitle.textContent = 'No Face Detected';
+                statusText.textContent = 'N/A';
+                statusMessage.textContent = 'Please position your face in view';
+            }
+            
+            // Update statistics
+            document.getElementById('blink-count').textContent = data.blink_count;
+            document.getElementById('ear-ratio').textContent = data.ratio;
+            document.getElementById('closed-duration').textContent = 
+                data.closed_duration.toFixed(1) + 's';
+            document.getElementById('face-status').textContent = 
+                data.face_detected ? '✓' : '✗';
+        }
+        
+        function playAlert() {
+            alertSound.play().catch(e => console.log('Audio play failed:', e));
+        }
+        
+        function stopAlert() {
+            alertSound.pause();
+            alertSound.currentTime = 0;
+        }
+    </script>
+</body>
+</html>
